@@ -1,0 +1,107 @@
+-- Criação do Banco de Dados DIETNUTRI
+CREATE DATABASE IF NOT EXISTS dietnutri;
+USE dietnutri;
+
+-- Tabela NUTRICIONISTA
+CREATE TABLE nutricionista (
+    id_nutricionista INT AUTO_INCREMENT PRIMARY KEY,
+    nome VARCHAR(100) NOT NULL,
+    crn VARCHAR(20) UNIQUE NOT NULL,
+    email VARCHAR(100) UNIQUE NOT NULL,
+    telefone VARCHAR(20),
+    data_cadastro DATE DEFAULT CURRENT_DATE
+);
+
+-- Tabela PACIENTE
+CREATE TABLE paciente (
+    id_paciente INT AUTO_INCREMENT PRIMARY KEY,
+    nome VARCHAR(100) NOT NULL,
+    email VARCHAR(100) UNIQUE NOT NULL,
+    telefone VARCHAR(20),
+    data_nascimento DATE NOT NULL,
+    sexo ENUM('M', 'F', 'O') NOT NULL,
+    observacoes_medicas TEXT,
+    id_nutricionista_responsavel INT NOT NULL,
+    FOREIGN KEY (id_nutricionista_responsavel) 
+        REFERENCES nutricionista(id_nutricionista)
+        ON DELETE RESTRICT
+);
+
+-- Tabela PLANO_ALIMENTAR
+CREATE TABLE plano_alimentar (
+    id_plano INT AUTO_INCREMENT PRIMARY KEY,
+    nome_plano VARCHAR(100) NOT NULL,
+    data_inicio DATE NOT NULL,
+    data_fim DATE NOT NULL,
+    objetivo VARCHAR(200),
+    observacoes TEXT,
+    id_nutricionista INT NOT NULL,
+    id_paciente INT NOT NULL,
+    FOREIGN KEY (id_nutricionista) REFERENCES nutricionista(id_nutricionista),
+    FOREIGN KEY (id_paciente) REFERENCES paciente(id_paciente),
+    CHECK (data_fim >= data_inicio)
+);
+
+-- Tabela ALIMENTO
+CREATE TABLE alimento (
+    id_alimento INT AUTO_INCREMENT PRIMARY KEY,
+    nome_alimento VARCHAR(100) NOT NULL,
+    calorias_por_100g DECIMAL(8,2) NOT NULL,
+    proteinas_por_100g DECIMAL(8,2) NOT NULL,
+    carboidratos_por_100g DECIMAL(8,2) NOT NULL,
+    gorduras_por_100g DECIMAL(8,2) NOT NULL,
+    categoria VARCHAR(50) NOT NULL,
+    CHECK (calorias_por_100g >= 0),
+    CHECK (proteinas_por_100g >= 0),
+    CHECK (carboidratos_por_100g >= 0),
+    CHECK (gorduras_por_100g >= 0)
+);
+
+-- Tabela REFEICAO
+CREATE TABLE refeicao (
+    id_refeicao INT AUTO_INCREMENT PRIMARY KEY,
+    nome_refeicao VARCHAR(50) NOT NULL,
+    horario_sugerido TIME NOT NULL,
+    observacoes TEXT,
+    id_plano INT NOT NULL,
+    FOREIGN KEY (id_plano) REFERENCES plano_alimentar(id_plano)
+);
+
+-- Tabela REFEICAO_ALIMENTO (Associativa)
+CREATE TABLE refeicao_alimento (
+    id_refeicao INT,
+    id_alimento INT,
+    quantidade_gramas DECIMAL(8,2) NOT NULL,
+    PRIMARY KEY (id_refeicao, id_alimento),
+    FOREIGN KEY (id_refeicao) REFERENCES refeicao(id_refeicao),
+    FOREIGN KEY (id_alimento) REFERENCES alimento(id_alimento),
+    CHECK (quantidade_gramas > 0)
+);
+
+-- Tabela CONSULTA
+CREATE TABLE consulta (
+    id_consulta INT AUTO_INCREMENT PRIMARY KEY,
+    data_consulta DATE NOT NULL,
+    horario TIME NOT NULL,
+    observacoes TEXT,
+    id_nutricionista INT NOT NULL,
+    id_paciente INT NOT NULL,
+    FOREIGN KEY (id_nutricionista) REFERENCES nutricionista(id_nutricionista),
+    FOREIGN KEY (id_paciente) REFERENCES paciente(id_paciente)
+);
+
+-- Tabela EVOLUCAO
+CREATE TABLE evolucao (
+    id_evolucao INT AUTO_INCREMENT PRIMARY KEY,
+    data_medicao DATE NOT NULL,
+    peso_kg DECIMAL(5,2) NOT NULL,
+    altura_cm DECIMAL(5,2) NOT NULL,
+    imc DECIMAL(4,2) NOT NULL,
+    circunferencia_abdominal DECIMAL(5,2),
+    observacoes TEXT,
+    id_paciente INT NOT NULL,
+    FOREIGN KEY (id_paciente) REFERENCES paciente(id_paciente),
+    CHECK (peso_kg > 0),
+    CHECK (altura_cm > 0),
+    CHECK (imc > 0)
+);
